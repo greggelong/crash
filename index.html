@@ -4,12 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Gallery Interactive Installation - High Contrast City</title>
+    <title>Crash </title>
     <style>
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #18122c;
+            background-color: #7ab8e8;
             font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
             touch-action: none;
         }
@@ -17,16 +17,24 @@
         #info {
             position: absolute;
             top: 15px;
-            width: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
             text-align: center;
-            color: rgba(255, 255, 255, 0.85);
-            letter-spacing: 2px;
+            color: #f8fafc;
+            letter-spacing: 1.5px;
             text-transform: uppercase;
             pointer-events: none;
             z-index: 10;
             font-size: 11px;
-            padding: 0 10px;
+            padding: 10px 20px;
             box-sizing: border-box;
+            font-weight: 600;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+            white-space: nowrap;
         }
 
         #mic-prompt {
@@ -34,12 +42,12 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(20, 15, 35, 0.95);
+            background: rgba(245, 247, 250, 0.95);
             backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            color: #fff;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            color: #1a2332;
             padding: 30px;
-            border-radius: 4px;
+            border-radius: 6px;
             text-align: center;
             cursor: pointer;
             z-index: 30;
@@ -47,6 +55,7 @@
             letter-spacing: 1px;
             max-width: 85%;
             line-height: 1.6;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
         }
 
         #crash-btn {
@@ -55,13 +64,13 @@
             right: 35px;
             width: 70px;
             height: 70px;
-            background: rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(5px);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.5);
+            color: #1a2332;
+            border: 1px solid rgba(0, 0, 0, 0.2);
             border-radius: 50%;
-            font-weight: 300;
-            font-size: 11px;
+            font-weight: 500;
+            font-size: 10px;
             letter-spacing: 1px;
             text-align: center;
             line-height: 70px;
@@ -69,12 +78,13 @@
             z-index: 20;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
             transition: all 0.3s ease;
         }
 
         #crash-btn:active {
-            background: rgba(255, 255, 255, 0.9);
-            color: #000;
+            background: #1a2332;
+            color: #fff;
             transform: scale(0.95);
         }
     </style>
@@ -82,15 +92,18 @@
 
 <body>
     <div id="info">
-        INSTALLATION_01 // AUDIO-VISUAL PERCEPTION<br>
-        <span style="font-size: 9px; opacity: 0.6;">TOUCH TO DRIVE / SPACE OR BUTTON TO DISRUPT</span>
+        INSTALLATION_01 // AUDIO-VISUAL PERCEPTION &nbsp;|&nbsp; 视听感知装置<br>
+        <span style="font-size: 10px; color: #93c5fd; margin-top: 4px; display: inline-block; font-weight: 400;">
+            TOUCH SCREEN TO DRIVE &nbsp;|&nbsp; SPACE / BUTTON TO CRASH<br>
+            点击屏幕上下方控制驾驶 &nbsp;|&nbsp; 按空格键或按钮进行撞击
+        </span>
     </div>
 
-    <button id="crash-btn">DISRUPT<br>干预</button>
+    <button id="crash-btn">CRASH<br>干预</button>
 
     <div id="mic-prompt">
         INITIALIZE EXPERIENCE / 初始化体验<br>
-        <small style="font-size:11px; opacity:0.6; display:block; margin-top:8px;">(Microphone input modulates
+        <small style="font-size:12px; opacity:0.7; display:block; margin-top:8px;">(Microphone input modulates
             installation state / 麦克风输入将影响装置状态)</small>
     </div>
 
@@ -118,8 +131,8 @@
 
         // --- GALLERY SCENE, CAMERA, RENDERER ---
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x18122c); // Vibrant twilight purple/blue background
-        scene.fog = new THREE.FogExp2(0x18122c, 0.009);
+        scene.background = new THREE.Color(0x8bc2f0); // Bright daytime sky
+        scene.fog = new THREE.FogExp2(0x8bc2f0, 0.005);
 
         function updateCameraFOV(camera) {
             const aspect = window.innerWidth / window.innerHeight;
@@ -141,63 +154,91 @@
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         document.body.appendChild(renderer.domElement);
 
-        // --- HIGH CONTRAST LIGHTING ---
-        scene.add(new THREE.AmbientLight(0x7788aa, 0.8));
+        // --- BRIGHT DAYTIME LIGHTING ---
+        scene.add(new THREE.AmbientLight(0xddeeff, 1.4));
 
-        const keyLight = new THREE.DirectionalLight(0xffeedd, 1.8);
-        keyLight.position.set(30, 60, 30);
-        scene.add(keyLight);
+        const sunLight = new THREE.DirectionalLight(0xfffaed, 2.2);
+        sunLight.position.set(40, 80, 40);
+        scene.add(sunLight);
 
-        const fillLight = new THREE.DirectionalLight(0x66aacc, 1.2);
-        fillLight.position.set(-30, 20, -30);
-        scene.add(fillLight);
+        const skyFill = new THREE.DirectionalLight(0x66aacc, 1.0);
+        skyFill.position.set(-40, 30, -30);
+        scene.add(skyFill);
 
-        // --- HIGH CONTRAST SKYLINE ---
-        const floorMat = new THREE.MeshStandardMaterial({ color: 0x221f33, roughness: 0.2, metalness: 0.5 });
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 3000), floorMat);
+        // --- GROUND & ROAD ---
+        const floorMat = new THREE.MeshPhongMaterial({ color: 0x2b3445, shininess: 20 });
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 3000), floorMat);
         ground.rotation.x = -Math.PI / 2;
         scene.add(ground);
 
-        for (let i = -1500; i < 1500; i += 20) {
-            createSkyscraper(-11, i);
-            createSkyscraper(-20, i + 8);
-            createSkyscraper(-32, i + 4);
+        // --- URBAN SCENERY ---
+        for (let i = -1500; i < 1500; i += 16) {
+            createBuilding(-9, i);
+            createBuilding(-16, i + 8);
 
-            createSkyscraper(11, i + 4);
-            createSkyscraper(20, i);
-            createSkyscraper(32, i + 10);
+            createBuilding(9, i + 4);
+            createBuilding(16, i);
+
+            if (i % 32 === 0) {
+                createStreetPole(-4.5, i);
+                createStreetPole(4.5, i + 16);
+                createArtTree(-6.8, i + 8);
+                createArtTree(6.8, i);
+            }
         }
 
-        function createSkyscraper(x, z) {
-            const h = 60 + Math.abs(Math.sin(x * z) * 80);
-            const w = 7 + Math.abs(Math.cos(z) * 3);
-            const d = 7 + Math.abs(Math.sin(x) * 3);
+        function createBuilding(x, z) {
+            const h = 18 + Math.abs(Math.sin(x * 12 + z) * 24);
+            const w = 5 + Math.abs(Math.cos(z) * 2);
+            const d = 6 + Math.abs(Math.sin(x) * 2);
 
-            // Bright metallic buildings with strong glowing window lines so they contrast against the sky
-            const buildingMat = new THREE.MeshStandardMaterial({
-                color: 0x332c4d,
-                roughness: 0.15,
-                metalness: 0.85,
-                emissive: 0x4477aa,
-                emissiveIntensity: 0.6
+            const buildingMat = new THREE.MeshPhongMaterial({
+                color: 0x4a5d78,
+                shininess: 30
             });
 
             const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildingMat);
             building.position.set(x, h / 2, z);
             scene.add(building);
+
+            const windowMat = new THREE.MeshBasicMaterial({ color: 0xddeeff });
+            for (let yPos = 4; yPos < h - 2; yPos += 4) {
+                const winRow = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, 0.4, 0.1), windowMat);
+                winRow.position.set(x, yPos, z + (x < 0 ? d / 2 : -d / 2));
+                scene.add(winRow);
+            }
+        }
+
+        function createStreetPole(x, z) {
+            const poleMat = new THREE.MeshPhongMaterial({ color: 0xdddddd, shininess: 80 });
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6), poleMat);
+            pole.position.set(x, 3, z);
+            scene.add(pole);
+        }
+
+        function createArtTree(x, z) {
+            const trunkMat = new THREE.MeshPhongMaterial({ color: 0x5a5a66 });
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 2.5), trunkMat);
+            trunk.position.set(x, 1.25, z);
+
+            const foliageMat = new THREE.MeshPhongMaterial({ color: 0x3d7055, shininess: 20 });
+            const foliage = new THREE.Mesh(new THREE.ConeGeometry(1.0, 3, 6), foliageMat);
+            foliage.position.set(x, 3.2, z);
+
+            scene.add(trunk, foliage);
         }
 
         // --- INSTALLATION INTERIOR ---
         const carGroup = new THREE.Group();
         scene.add(carGroup);
 
-        const frameMat = new THREE.MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.8, metalness: 0.2 });
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x222630, roughness: 0.7, metalness: 0.3 });
         const glassMat = new THREE.MeshStandardMaterial({
-            color: 0x88ccff,
+            color: 0xaaccff,
             transparent: true,
-            opacity: 0.1,
-            roughness: 0.05,
-            metalness: 0.9
+            opacity: 0.08,
+            roughness: 0.02,
+            metalness: 0.95
         });
 
         const roof = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 4.2), frameMat);
@@ -236,7 +277,7 @@
 
         // --- SCULPTURAL PASSENGERS ---
         const mouths = [];
-        const sculptureMat = new THREE.MeshStandardMaterial({ color: 0xe6e6f0, roughness: 0.3, metalness: 0.1 });
+        const sculptureMat = new THREE.MeshStandardMaterial({ color: 0xf0f2f5, roughness: 0.3, metalness: 0.1 });
 
         function createPassenger(x) {
             const passenger = new THREE.Group();
