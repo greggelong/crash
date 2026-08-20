@@ -23,9 +23,10 @@
             text-shadow: 1px 1px 2px black;
             pointer-events: none;
             z-index: 10;
-            font-size: 14px;
+            font-size: 13px;
             padding: 0 10px;
             box-sizing: border-box;
+            line-height: 1.4;
         }
 
         #mic-prompt {
@@ -39,18 +40,53 @@
             border-radius: 12px;
             text-align: center;
             cursor: pointer;
+            z-index: 30;
+            font-size: 16px;
+            max-width: 85%;
+            line-height: 1.5;
+        }
+
+        #crash-btn {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 80px;
+            height: 80px;
+            background: #cc2222;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 14px;
+            text-align: center;
+            line-height: 80px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
             z-index: 20;
-            font-size: 18px;
-            max-width: 80%;
-            line-height: 1.4;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #crash-btn:active {
+            background: #ff4444;
+            transform: scale(0.95);
         }
     </style>
 </head>
 
 <body>
-    <div id="info">W/S or Top/Bottom Touch: Drive Fast | Space: CRASH</div>
-    <div id="mic-prompt">Tap Here to Start<br><small style="font-size:12px; opacity:0.8;">(Microphone will be enabled if
-            permitted, otherwise runs silently)</small></div>
+    <div id="info">
+        W/S or Top/Bottom Touch: Drive Fast | Space or Button: CRASH<br>
+        <span style="font-size: 11px; opacity: 0.85;">W/S键或上下触屏：加速驾驶 | 空格或按钮：发生车祸</span>
+    </div>
+
+    <button id="crash-btn">CRASH<br>车祸</button>
+
+    <div id="mic-prompt">
+        Tap Here to Start / 点击此处开始<br>
+        <small style="font-size:11px; opacity:0.75;">(Microphone used if allowed, otherwise runs silently /
+            如允许将启用麦克风，否则静默运行)</small>
+    </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
@@ -70,7 +106,6 @@
                 dataArray = new Uint8Array(analyser.frequencyBinCount);
                 isAudioInitialized = true;
             } catch (err) {
-                // Safe fallback if mic is blocked (WeChat, permissions denied, etc.)
                 isAudioInitialized = false;
             }
         });
@@ -80,7 +115,22 @@
         scene.background = new THREE.Color(0x87ceeb);
         scene.fog = new THREE.Fog(0x87ceeb, 20, 200);
 
+        // Fixed FOV calculation so the width of the car never gets cut off in portrait mode
+        function updateCameraFOV(camera) {
+            const aspect = window.innerWidth / window.innerHeight;
+            const targetHorizontalFOV = 75; // Keeps the sides visible
+            if (aspect < 1) {
+                // Convert horizontal FOV to vertical FOV for portrait screens
+                camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(targetHorizontalFOV) / 2) / aspect));
+            } else {
+                camera.fov = 65;
+            }
+            camera.updateProjectionMatrix();
+        }
+
         const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+        updateCameraFOV(camera);
+
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -203,7 +253,7 @@
         camera.position.set(0, 1.6, 1.2);
         carGroup.add(camera);
 
-        // --- CONTROLS (KEYBOARD + TOUCH) ---
+        // --- CONTROLS ---
         const keys = { w: false, s: false };
         let carSpeed = 0;
         let distanceTravelled = 0;
@@ -211,7 +261,6 @@
         let crashShake = 0;
         const clock = new THREE.Clock();
 
-        // Keyboard listeners
         window.addEventListener('keydown', (e) => {
             if (e.key === 'w' || e.key === 'ArrowUp') keys.w = true;
             if (e.key === 's' || e.key === 'ArrowDown') keys.s = true;
@@ -222,8 +271,8 @@
             if (e.key === 's' || e.key === 'ArrowDown') keys.s = false;
         });
 
-        // Touch listeners for mobile (Top half = Forward, Bottom half = Backward)
         window.addEventListener('touchstart', (e) => {
+            if (e.target.id === 'crash-btn') return;
             const touchY = e.touches[0].clientY;
             if (touchY < window.innerHeight / 2) {
                 keys.w = true;
@@ -234,9 +283,14 @@
             }
         }, { passive: true });
 
-        window.addEventListener('touchend', () => {
+        window.addEventListener('touchend', (e) => {
+            if (e.target.id === 'crash-btn') return;
             keys.w = false;
             keys.s = false;
+        });
+
+        document.getElementById('crash-btn').addEventListener('click', () => {
+            if (!isCrashed) triggerCrash();
         });
 
         function triggerCrash() {
@@ -267,7 +321,6 @@
                 }
                 volume = (sum / dataArray.length) / 50;
             } else {
-                // Fallback procedural mouth movement if mic is not active/available
                 volume = Math.sin(clock.getElapsedTime() * 8) > 0 ? 0.8 : 0.1;
             }
 
@@ -296,8 +349,8 @@
 
         animate();
 
-        // --- RESPONSIVE RESIZE (PORTRAIT & LANDSCAPE) ---
         window.addEventListener('resize', () => {
+            updateCameraFOV(camera);
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
