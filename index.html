@@ -4,29 +4,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>3D Car Simulation - Mobile & Desktop</title>
+    <title>Gallery Interactive Installation - High Contrast City</title>
     <style>
         body {
             margin: 0;
             overflow: hidden;
-            background-color: #111;
-            font-family: sans-serif;
+            background-color: #18122c;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
             touch-action: none;
         }
 
         #info {
             position: absolute;
-            top: 10px;
+            top: 15px;
             width: 100%;
             text-align: center;
-            color: white;
-            text-shadow: 1px 1px 2px black;
+            color: rgba(255, 255, 255, 0.85);
+            letter-spacing: 2px;
+            text-transform: uppercase;
             pointer-events: none;
             z-index: 10;
-            font-size: 13px;
+            font-size: 11px;
             padding: 0 10px;
             box-sizing: border-box;
-            line-height: 1.4;
         }
 
         #mic-prompt {
@@ -34,41 +34,47 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(0, 0, 0, 0.85);
-            color: white;
-            padding: 25px;
-            border-radius: 12px;
+            background: rgba(20, 15, 35, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 30px;
+            border-radius: 4px;
             text-align: center;
             cursor: pointer;
             z-index: 30;
-            font-size: 16px;
+            font-size: 15px;
+            letter-spacing: 1px;
             max-width: 85%;
-            line-height: 1.5;
+            line-height: 1.6;
         }
 
         #crash-btn {
             position: absolute;
-            bottom: 30px;
-            right: 30px;
-            width: 80px;
-            height: 80px;
-            background: #cc2222;
-            color: white;
-            border: none;
+            bottom: 35px;
+            right: 35px;
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.5);
             border-radius: 50%;
-            font-weight: bold;
-            font-size: 14px;
+            font-weight: 300;
+            font-size: 11px;
+            letter-spacing: 1px;
             text-align: center;
-            line-height: 80px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            line-height: 70px;
             cursor: pointer;
             z-index: 20;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
+            transition: all 0.3s ease;
         }
 
         #crash-btn:active {
-            background: #ff4444;
+            background: rgba(255, 255, 255, 0.9);
+            color: #000;
             transform: scale(0.95);
         }
     </style>
@@ -76,16 +82,16 @@
 
 <body>
     <div id="info">
-        W/S or Top/Bottom Touch: Drive Fast | Space or Button: CRASH<br>
-        <span style="font-size: 11px; opacity: 0.85;">W/S键或上下触屏：加速驾驶 | 空格或按钮：发生车祸</span>
+        INSTALLATION_01 // AUDIO-VISUAL PERCEPTION<br>
+        <span style="font-size: 9px; opacity: 0.6;">TOUCH TO DRIVE / SPACE OR BUTTON TO DISRUPT</span>
     </div>
 
-    <button id="crash-btn">CRASH<br>车祸</button>
+    <button id="crash-btn">DISRUPT<br>干预</button>
 
     <div id="mic-prompt">
-        Tap Here to Start / 点击此处开始<br>
-        <small style="font-size:11px; opacity:0.75;">(Microphone used if allowed, otherwise runs silently /
-            如允许将启用麦克风，否则静默运行)</small>
+        INITIALIZE EXPERIENCE / 初始化体验<br>
+        <small style="font-size:11px; opacity:0.6; display:block; margin-top:8px;">(Microphone input modulates
+            installation state / 麦克风输入将影响装置状态)</small>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -110,17 +116,15 @@
             }
         });
 
-        // --- SCENE, CAMERA, RENDERER ---
+        // --- GALLERY SCENE, CAMERA, RENDERER ---
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87ceeb);
-        scene.fog = new THREE.Fog(0x87ceeb, 20, 200);
+        scene.background = new THREE.Color(0x18122c); // Vibrant twilight purple/blue background
+        scene.fog = new THREE.FogExp2(0x18122c, 0.009);
 
-        // Fixed FOV calculation so the width of the car never gets cut off in portrait mode
         function updateCameraFOV(camera) {
             const aspect = window.innerWidth / window.innerHeight;
-            const targetHorizontalFOV = 75; // Keeps the sides visible
+            const targetHorizontalFOV = 75;
             if (aspect < 1) {
-                // Convert horizontal FOV to vertical FOV for portrait screens
                 camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(targetHorizontalFOV) / 2) / aspect));
             } else {
                 camera.fov = 65;
@@ -134,110 +138,124 @@
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
         document.body.appendChild(renderer.domElement);
 
-        // --- LIGHTING ---
-        scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-        dirLight.position.set(20, 40, 20);
-        scene.add(dirLight);
+        // --- HIGH CONTRAST LIGHTING ---
+        scene.add(new THREE.AmbientLight(0x7788aa, 0.8));
 
-        // --- ENVIRONMENT ---
-        const ground = new THREE.Mesh(
-            new THREE.PlaneGeometry(100, 3000),
-            new THREE.MeshStandardMaterial({ color: 0x333333 })
-        );
+        const keyLight = new THREE.DirectionalLight(0xffeedd, 1.8);
+        keyLight.position.set(30, 60, 30);
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0x66aacc, 1.2);
+        fillLight.position.set(-30, 20, -30);
+        scene.add(fillLight);
+
+        // --- HIGH CONTRAST SKYLINE ---
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x221f33, roughness: 0.2, metalness: 0.5 });
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 3000), floorMat);
         ground.rotation.x = -Math.PI / 2;
         scene.add(ground);
 
         for (let i = -1500; i < 1500; i += 20) {
-            const stripe = new THREE.Mesh(
-                new THREE.PlaneGeometry(0.4, 5),
-                new THREE.MeshBasicMaterial({ color: 0xffffff })
-            );
-            stripe.rotation.x = -Math.PI / 2;
-            stripe.position.set(0, 0.01, i);
-            scene.add(stripe);
+            createSkyscraper(-11, i);
+            createSkyscraper(-20, i + 8);
+            createSkyscraper(-32, i + 4);
 
-            createScenery(-14, i);
-            createScenery(14, i);
-            createScenery(-24, i + 10);
-            createScenery(24, i + 10);
+            createSkyscraper(11, i + 4);
+            createSkyscraper(20, i);
+            createSkyscraper(32, i + 10);
         }
 
-        function createScenery(x, z) {
-            if (Math.abs(x) < 18) {
-                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 2), new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
-                trunk.position.set(x, 1, z);
-                const leaves = new THREE.Mesh(new THREE.ConeGeometry(2, 4, 5), new THREE.MeshStandardMaterial({ color: 0x228b22 }));
-                leaves.position.set(x, 3.5, z);
-                scene.add(trunk, leaves);
-            } else {
-                const bHeight = 6 + Math.abs(Math.sin(z) * 6);
-                const building = new THREE.Mesh(new THREE.BoxGeometry(5, bHeight, 8), new THREE.MeshStandardMaterial({ color: 0x777788 }));
-                building.position.set(x, bHeight / 2, z);
-                scene.add(building);
-            }
+        function createSkyscraper(x, z) {
+            const h = 60 + Math.abs(Math.sin(x * z) * 80);
+            const w = 7 + Math.abs(Math.cos(z) * 3);
+            const d = 7 + Math.abs(Math.sin(x) * 3);
+
+            // Bright metallic buildings with strong glowing window lines so they contrast against the sky
+            const buildingMat = new THREE.MeshStandardMaterial({
+                color: 0x332c4d,
+                roughness: 0.15,
+                metalness: 0.85,
+                emissive: 0x4477aa,
+                emissiveIntensity: 0.6
+            });
+
+            const building = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildingMat);
+            building.position.set(x, h / 2, z);
+            scene.add(building);
         }
 
-        // --- CAR INTERIOR ---
+        // --- INSTALLATION INTERIOR ---
         const carGroup = new THREE.Group();
         scene.add(carGroup);
 
-        const interiorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 });
-        const glassMat = new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.15 });
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.8, metalness: 0.2 });
+        const glassMat = new THREE.MeshStandardMaterial({
+            color: 0x88ccff,
+            transparent: true,
+            opacity: 0.1,
+            roughness: 0.05,
+            metalness: 0.9
+        });
 
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 4.2), interiorMat);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 4.2), frameMat);
         roof.position.set(0, 2.3, 0);
         carGroup.add(roof);
 
-        const backWall = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.8, 0.1), interiorMat);
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.8, 0.1), frameMat);
         backWall.position.set(0, 1.1, 2.0);
         carGroup.add(backWall);
 
-        const dash = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.8, 1.5), interiorMat);
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.8, 1.5), frameMat);
         dash.position.set(0, 0.4, -2);
         carGroup.add(dash);
 
+        const frontWindshield = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 0.02), glassMat);
+        frontWindshield.position.set(0, 1.4, -1.9);
+        carGroup.add(frontWindshield);
+
         [-1.6, 1.6].forEach(x => {
-            const fPillar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2, 0.15), interiorMat);
+            const fPillar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2, 0.12), frameMat);
             fPillar.position.set(x, 1.2, -1.9);
             carGroup.add(fPillar);
 
-            const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2, 0.15), interiorMat);
+            const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2, 0.12), frameMat);
             bPillar.position.set(x, 1.2, 0.2);
             carGroup.add(bPillar);
 
-            const fWin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.2, 2.0), glassMat);
+            const fWin = new THREE.Mesh(new THREE.BoxGeometry(0.01, 1.2, 2.0), glassMat);
             fWin.position.set(x, 1.3, -0.9);
             carGroup.add(fWin);
 
-            const rWin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.2, 1.7), glassMat);
+            const rWin = new THREE.Mesh(new THREE.BoxGeometry(0.01, 1.2, 1.7), glassMat);
             rWin.position.set(x, 1.3, 1.1);
             carGroup.add(rWin);
         });
 
-        // --- PASSENGERS WITH FACES ---
+        // --- SCULPTURAL PASSENGERS ---
         const mouths = [];
+        const sculptureMat = new THREE.MeshStandardMaterial({ color: 0xe6e6f0, roughness: 0.3, metalness: 0.1 });
 
-        function createPassenger(x, shirtColor) {
+        function createPassenger(x) {
             const passenger = new THREE.Group();
 
-            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.5), new THREE.MeshStandardMaterial({ color: shirtColor }));
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.0, 0.4), sculptureMat);
             torso.position.set(0, 0.5, 0);
 
-            const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffd1b3 }));
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), sculptureMat);
             head.position.set(0, 1.3, 0);
 
-            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
-            eyeL.position.set(-0.1, 1.4, 0.26);
-            const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
-            eyeR.position.set(0.1, 1.4, 0.26);
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeMat);
+            eyeL.position.set(-0.09, 1.38, 0.25);
+            const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), eyeMat);
+            eyeR.position.set(0.09, 1.38, 0.25);
 
-            const mouthMat = new THREE.MeshBasicMaterial({ color: 0x661111 });
-            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.05), mouthMat);
-            mouth.position.set(0, 1.18, 0.27);
+            const mouthMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.04), mouthMat);
+            mouth.position.set(0, 1.18, 0.26);
             mouths.push(mouth);
 
             passenger.add(torso, head, eyeL, eyeR, mouth);
@@ -246,25 +264,25 @@
             return passenger;
         }
 
-        createPassenger(-0.8, 0xcc3333);
-        createPassenger(0.0, 0x3333cc);
-        createPassenger(0.8, 0x33cc33);
+        createPassenger(-0.8);
+        createPassenger(0.0);
+        createPassenger(0.8);
 
         camera.position.set(0, 1.6, 1.2);
         carGroup.add(camera);
 
-        // --- CONTROLS ---
+        // --- CONTROLS & DYNAMICS ---
         const keys = { w: false, s: false };
         let carSpeed = 0;
         let distanceTravelled = 0;
-        let isCrashed = false;
-        let crashShake = 0;
+        let isDisrupted = false;
+        let disruptShake = 0;
         const clock = new THREE.Clock();
 
         window.addEventListener('keydown', (e) => {
             if (e.key === 'w' || e.key === 'ArrowUp') keys.w = true;
             if (e.key === 's' || e.key === 'ArrowDown') keys.s = true;
-            if (e.code === 'Space' && !isCrashed) triggerCrash();
+            if (e.code === 'Space' && !isDisrupted) triggerDisruption();
         });
         window.addEventListener('keyup', (e) => {
             if (e.key === 'w' || e.key === 'ArrowUp') keys.w = false;
@@ -290,22 +308,22 @@
         });
 
         document.getElementById('crash-btn').addEventListener('click', () => {
-            if (!isCrashed) triggerCrash();
+            if (!isDisrupted) triggerDisruption();
         });
 
-        function triggerCrash() {
-            isCrashed = true;
+        function triggerDisruption() {
+            isDisrupted = true;
             carSpeed = 0;
-            crashShake = 2.5;
+            disruptShake = 2.0;
 
             const flash = new THREE.Mesh(
                 new THREE.PlaneGeometry(300, 300),
-                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 })
             );
             flash.position.z = -5;
             scene.add(flash);
-            setTimeout(() => { scene.remove(flash); }, 100);
-            setTimeout(() => { isCrashed = false; }, 2000);
+            setTimeout(() => { scene.remove(flash); }, 120);
+            setTimeout(() => { isDisrupted = false; }, 2000);
         }
 
         function animate() {
@@ -319,28 +337,28 @@
                 for (let i = 0; i < dataArray.length; i++) {
                     sum += dataArray[i];
                 }
-                volume = (sum / dataArray.length) / 50;
+                volume = (sum / dataArray.length) / 45;
             } else {
-                volume = Math.sin(clock.getElapsedTime() * 8) > 0 ? 0.8 : 0.1;
+                volume = Math.sin(clock.getElapsedTime() * 5) > 0 ? 0.6 : 0.05;
             }
 
             mouths.forEach((mouth, index) => {
-                let targetScaleY = 1 + Math.min(volume * 3, 4);
-                mouth.scale.y = THREE.MathUtils.lerp(mouth.scale.y, targetScaleY + Math.sin(clock.getElapsedTime() * 20 + index) * 0.2 * volume, 0.2);
+                let targetScaleY = 1 + Math.min(volume * 4, 5);
+                mouth.scale.y = THREE.MathUtils.lerp(mouth.scale.y, targetScaleY + Math.sin(clock.getElapsedTime() * 15 + index) * 0.15 * volume, 0.2);
             });
 
-            if (!isCrashed) {
-                if (keys.w) carSpeed += 70 * dt;
-                if (keys.s) carSpeed -= 70 * dt;
-                carSpeed *= 0.96;
-                carSpeed = Math.max(-120, Math.min(carSpeed, 120));
+            if (!isDisrupted) {
+                if (keys.w) carSpeed += 60 * dt;
+                if (keys.s) carSpeed -= 60 * dt;
+                carSpeed *= 0.95;
+                carSpeed = Math.max(-100, Math.min(carSpeed, 100));
                 distanceTravelled += carSpeed * dt;
 
-                camera.position.y = 1.6 + Math.sin(clock.getElapsedTime() * 15) * 0.025 * (carSpeed / 10);
+                camera.position.y = 1.6 + Math.sin(clock.getElapsedTime() * 12) * 0.02 * (carSpeed / 10);
             } else {
-                camera.position.x = (Math.random() - 0.5) * crashShake;
-                camera.position.y = 1.6 + (Math.random() - 0.5) * crashShake;
-                crashShake *= 0.9;
+                camera.position.x = (Math.random() - 0.5) * disruptShake;
+                camera.position.y = 1.6 + (Math.random() - 0.5) * disruptShake;
+                disruptShake *= 0.9;
             }
 
             carGroup.position.z = -distanceTravelled;
