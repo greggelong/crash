@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D Car Simulation - Mobile & Desktop</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #111;
+            font-family: sans-serif;
+            touch-action: none;
+        }
+
+        #info {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            pointer-events: none;
+            z-index: 10;
+            font-size: 14px;
+            padding: 0 10px;
+            box-sizing: border-box;
+        }
+
+        #mic-prompt {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            z-index: 20;
+            font-size: 18px;
+            max-width: 80%;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="info">W/S or Top/Bottom Touch: Drive Fast | Space: CRASH</div>
+    <div id="mic-prompt">Tap Here to Start<br><small style="font-size:12px; opacity:0.8;">(Microphone will be enabled if
+            permitted, otherwise runs silently)</small></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        let audioContext, analyser, microphone, dataArray;
+        let isAudioInitialized = false;
+
+        document.getElementById('mic-prompt').addEventListener('click', async function () {
+            document.getElementById('mic-prompt').style.display = 'none';
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(stream);
+                microphone.connect(analyser);
+                analyser.fftSize = 256;
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                isAudioInitialized = true;
+            } catch (err) {
+                // Safe fallback if mic is blocked (WeChat, permissions denied, etc.)
+                isAudioInitialized = false;
+            }
+        });
+
+        // --- SCENE, CAMERA, RENDERER ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.Fog(0x87ceeb, 20, 200);
+
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        // --- LIGHTING ---
+        scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(20, 40, 20);
+        scene.add(dirLight);
+
+        // --- ENVIRONMENT ---
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(100, 3000),
+            new THREE.MeshStandardMaterial({ color: 0x333333 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        scene.add(ground);
+
+        for (let i = -1500; i < 1500; i += 20) {
+            const stripe = new THREE.Mesh(
+                new THREE.PlaneGeometry(0.4, 5),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            stripe.rotation.x = -Math.PI / 2;
+            stripe.position.set(0, 0.01, i);
+            scene.add(stripe);
+
+            createScenery(-14, i);
+            createScenery(14, i);
+            createScenery(-24, i + 10);
+            createScenery(24, i + 10);
+        }
+
+        function createScenery(x, z) {
+            if (Math.abs(x) < 18) {
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 2), new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
+                trunk.position.set(x, 1, z);
+                const leaves = new THREE.Mesh(new THREE.ConeGeometry(2, 4, 5), new THREE.MeshStandardMaterial({ color: 0x228b22 }));
+                leaves.position.set(x, 3.5, z);
+                scene.add(trunk, leaves);
+            } else {
+                const bHeight = 6 + Math.abs(Math.sin(z) * 6);
+                const building = new THREE.Mesh(new THREE.BoxGeometry(5, bHeight, 8), new THREE.MeshStandardMaterial({ color: 0x777788 }));
+                building.position.set(x, bHeight / 2, z);
+                scene.add(building);
+            }
+        }
+
+        // --- CAR INTERIOR ---
+        const carGroup = new THREE.Group();
+        scene.add(carGroup);
+
+        const interiorMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 });
+        const glassMat = new THREE.MeshBasicMaterial({ color: 0x88ccff, transparent: true, opacity: 0.15 });
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 4.2), interiorMat);
+        roof.position.set(0, 2.3, 0);
+        carGroup.add(roof);
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.8, 0.1), interiorMat);
+        backWall.position.set(0, 1.1, 2.0);
+        carGroup.add(backWall);
+
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.8, 1.5), interiorMat);
+        dash.position.set(0, 0.4, -2);
+        carGroup.add(dash);
+
+        [-1.6, 1.6].forEach(x => {
+            const fPillar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2, 0.15), interiorMat);
+            fPillar.position.set(x, 1.2, -1.9);
+            carGroup.add(fPillar);
+
+            const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2, 0.15), interiorMat);
+            bPillar.position.set(x, 1.2, 0.2);
+            carGroup.add(bPillar);
+
+            const fWin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.2, 2.0), glassMat);
+            fWin.position.set(x, 1.3, -0.9);
+            carGroup.add(fWin);
+
+            const rWin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.2, 1.7), glassMat);
+            rWin.position.set(x, 1.3, 1.1);
+            carGroup.add(rWin);
+        });
+
+        // --- PASSENGERS WITH FACES ---
+        const mouths = [];
+
+        function createPassenger(x, shirtColor) {
+            const passenger = new THREE.Group();
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.5), new THREE.MeshStandardMaterial({ color: shirtColor }));
+            torso.position.set(0, 0.5, 0);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), new THREE.MeshStandardMaterial({ color: 0xffd1b3 }));
+            head.position.set(0, 1.3, 0);
+
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+            eyeL.position.set(-0.1, 1.4, 0.26);
+            const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
+            eyeR.position.set(0.1, 1.4, 0.26);
+
+            const mouthMat = new THREE.MeshBasicMaterial({ color: 0x661111 });
+            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.05), mouthMat);
+            mouth.position.set(0, 1.18, 0.27);
+            mouths.push(mouth);
+
+            passenger.add(torso, head, eyeL, eyeR, mouth);
+            passenger.position.set(x, 0, -0.5);
+            carGroup.add(passenger);
+            return passenger;
+        }
+
+        createPassenger(-0.8, 0xcc3333);
+        createPassenger(0.0, 0x3333cc);
+        createPassenger(0.8, 0x33cc33);
+
+        camera.position.set(0, 1.6, 1.2);
+        carGroup.add(camera);
+
+        // --- CONTROLS (KEYBOARD + TOUCH) ---
+        const keys = { w: false, s: false };
+        let carSpeed = 0;
+        let distanceTravelled = 0;
+        let isCrashed = false;
+        let crashShake = 0;
+        const clock = new THREE.Clock();
+
+        // Keyboard listeners
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'w' || e.key === 'ArrowUp') keys.w = true;
+            if (e.key === 's' || e.key === 'ArrowDown') keys.s = true;
+            if (e.code === 'Space' && !isCrashed) triggerCrash();
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'w' || e.key === 'ArrowUp') keys.w = false;
+            if (e.key === 's' || e.key === 'ArrowDown') keys.s = false;
+        });
+
+        // Touch listeners for mobile (Top half = Forward, Bottom half = Backward)
+        window.addEventListener('touchstart', (e) => {
+            const touchY = e.touches[0].clientY;
+            if (touchY < window.innerHeight / 2) {
+                keys.w = true;
+                keys.s = false;
+            } else {
+                keys.s = true;
+                keys.w = false;
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => {
+            keys.w = false;
+            keys.s = false;
+        });
+
+        function triggerCrash() {
+            isCrashed = true;
+            carSpeed = 0;
+            crashShake = 2.5;
+
+            const flash = new THREE.Mesh(
+                new THREE.PlaneGeometry(300, 300),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+            );
+            flash.position.z = -5;
+            scene.add(flash);
+            setTimeout(() => { scene.remove(flash); }, 100);
+            setTimeout(() => { isCrashed = false; }, 2000);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+
+            let volume = 0;
+            if (isAudioInitialized && analyser) {
+                analyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) {
+                    sum += dataArray[i];
+                }
+                volume = (sum / dataArray.length) / 50;
+            } else {
+                // Fallback procedural mouth movement if mic is not active/available
+                volume = Math.sin(clock.getElapsedTime() * 8) > 0 ? 0.8 : 0.1;
+            }
+
+            mouths.forEach((mouth, index) => {
+                let targetScaleY = 1 + Math.min(volume * 3, 4);
+                mouth.scale.y = THREE.MathUtils.lerp(mouth.scale.y, targetScaleY + Math.sin(clock.getElapsedTime() * 20 + index) * 0.2 * volume, 0.2);
+            });
+
+            if (!isCrashed) {
+                if (keys.w) carSpeed += 70 * dt;
+                if (keys.s) carSpeed -= 70 * dt;
+                carSpeed *= 0.96;
+                carSpeed = Math.max(-120, Math.min(carSpeed, 120));
+                distanceTravelled += carSpeed * dt;
+
+                camera.position.y = 1.6 + Math.sin(clock.getElapsedTime() * 15) * 0.025 * (carSpeed / 10);
+            } else {
+                camera.position.x = (Math.random() - 0.5) * crashShake;
+                camera.position.y = 1.6 + (Math.random() - 0.5) * crashShake;
+                crashShake *= 0.9;
+            }
+
+            carGroup.position.z = -distanceTravelled;
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // --- RESPONSIVE RESIZE (PORTRAIT & LANDSCAPE) ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+
+</html>
